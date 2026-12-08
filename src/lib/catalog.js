@@ -61,6 +61,51 @@ export async function getProductSlugs() {
   return data.map((p) => p.slug);
 }
 
+// ---------- Recetas ----------
+const RECIPE_CARD_FIELDS = 'id, slug, name, summary, image_url, ratio, grind, video_url, sort_order';
+
+export async function getRecipes() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('recipes');
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from('recipes')
+    .select(RECIPE_CARD_FIELDS)
+    .eq('active', true)
+    .order('sort_order', { ascending: true });
+  if (error) throw new Error(`No se pudieron cargar las recetas: ${error.message}`);
+  return data;
+}
+
+export async function getRecipeBySlug(slug) {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('recipes');
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from('recipes')
+    .select('*')
+    .eq('slug', slug)
+    .eq('active', true)
+    .maybeSingle();
+  if (error) throw new Error(`No se pudo cargar la receta: ${error.message}`);
+  return data;
+}
+
+export async function getRecipeSlugs() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('recipes');
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.from('recipes').select('slug').eq('active', true);
+  if (error) throw new Error(error.message);
+  return data.map((r) => r.slug);
+}
+
 export async function getSettings() {
   'use cache';
   cacheLife('hours');

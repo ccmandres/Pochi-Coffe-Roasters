@@ -5,6 +5,7 @@ import { refresh, updateTag } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { ORDER_STATUSES } from '@/lib/format';
+import { isValidVideoUrl } from '@/lib/video';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -152,6 +153,60 @@ export async function saveProduct(prevState, formData) {
   updateTag('products');
   // Redirige para recargar el formulario con los IDs reales de las variantes nuevas.
   redirect(`/admin/productos/${productId}?guardado=1`);
+}
+
+// ---------- Recetas ----------
+// Las listas (utensilios, pasos, recomendaciones) se escriben una por línea.
+function lines(value, max = 20) {
+  return String(value ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(\d+[.)]|[-•*])\s+/, '').trim()) // quita "1. ", "- ", "• "
+    .filter(Boolean)
+    .slice(0, max)
+    .map((l) => l.slice(0, 600));
+}
+
+export async function saveRecipe(prevState, formData) {
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get('id') ?? '');
+  const isNew = !UUID_RE.test(id);
+  const text = (key, max = 200) => String(formData.get(key) ?? '').trim().slice(0, max) || null;
+
+  const name = text('name', 80);
+  if (!name || name.length < 2) return { error: 'El nombre es obligatorio.' };
+
+  const videoUrl = text('video_url', 500);
+  if (videoUrl && !isValidVideoUrl(videoUrl)) {
+    return { error: 'El link del video debe ser una URL completa que empiece con https://' };
+  }
+
+  const recipe = {
+    name,
+    slug: slugify(formData.get('slug') || name),
+    summary: text('summary', 200),
+    intro: text('intro', 2000),
+    image_url: text('image_url', 500),
+    video_url: videoUrl,
+    ratio: text('ratio', 80),
+    grind: text('grind', 80),
+    brew_time: text('brew_time', 80),
+    water_temp: text('water_temp', 80),
+    equipment: lines(formData.get('equipment')),
+    steps: lines(formData.get('steps')),
+    serving_tips: lines(formData.get('serving_tips')),
+    sort_order: toInt(formData.get('sort_order')),
+    active: formData.get('active') === 'on',
+  };
+  if (!recipe.slug) return { error: 'No se pudo generar el slug.' };
+
+  const query = isNew
+    ? supabase.from('recipes').insert(recipe).select('id').single()
+    : supabase.from('recipes').update(recipe).eq('id', id).select('id').single();
+  const { data, error } = await query;
+  if (error) return { error: error.code === '23505' ? 'Ya existe una receta con ese slug.' : error.message };
+
+  updateTag('recipes');
+  redirect(`/admin/recetas/${data.id}?guardado=1`);
 }
 
 // ---------- Configuración ----------

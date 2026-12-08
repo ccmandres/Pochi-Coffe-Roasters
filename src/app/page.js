@@ -5,14 +5,15 @@ import Header from '@/components/Header';
 import OurStory from '@/components/OurStory';
 import ProductCatalog from '@/components/ProductCatalog';
 import HowToBuy from '@/components/HowToBuy';
-import { getProducts, getSettings } from '@/lib/catalog';
+import { getProducts, getRecipes, getSettings } from '@/lib/catalog';
 import { ArrowRight, Coffee, Flame, Globe2, CupSoda } from 'lucide-react';
 
 export default async function Home() {
-  const [coffees, dripBags, settings] = await Promise.all([
+  const [coffees, dripBags, settings, recipes] = await Promise.all([
     getProducts('cafe'),
     getProducts('drip_bag'),
     getSettings(),
+    getRecipes(),
   ]);
 
   return (
@@ -116,7 +117,7 @@ export default async function Home() {
       <DripBags products={dripBags} />
       <HowToBuy settings={settings} />
       <OurStory/>
-      <BrewingGuide />
+      <BrewingGuide recipes={recipes} />
       <Footer />
     </main>
   );

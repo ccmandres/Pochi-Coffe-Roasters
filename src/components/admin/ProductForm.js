@@ -1,9 +1,9 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { ImagePlus, Loader2, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Loader2, Plus, Trash2, Undo2 } from 'lucide-react';
 import { saveProduct } from '@/app/admin/actions';
-import { createClient } from '@/lib/supabase/client';
+import ImageField from '@/components/admin/ImageField';
 
 const inputClass =
   'mt-1 block w-full rounded-xl border border-pochi-border bg-white px-3 py-2 text-sm text-pochi-dark focus:outline-none focus:ring-2 focus:ring-pochi-orange';
@@ -15,9 +15,7 @@ let tempId = 0;
 export default function ProductForm({ product, saved }) {
   const [state, formAction, pending] = useActionState(saveProduct, saved ? { ok: true, message: 'Producto guardado.' } : null);
   const [type, setType] = useState(product?.type ?? 'cafe');
-  const [imageUrl, setImageUrl] = useState(product?.image_url ?? '');
   const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState('');
   const [variants, setVariants] = useState(
     product?.variants?.length
       ? product.variants.map((v) => ({ ...v, unit_cost: v.unit_cost ?? '', _key: v.id }))
@@ -38,27 +36,6 @@ export default function ProductForm({ product, saved }) {
         .map((v) => (v._key === key ? { ...v, _delete: !v._delete } : v))
         .filter((v) => v.id || !v._delete)
     );
-  }
-
-  async function handleUpload(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setUploadError('');
-    setUploading(true);
-    const supabase = createClient();
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from('product-images').upload(path, file, {
-      cacheControl: '31536000',
-      contentType: file.type,
-    });
-    if (error) {
-      setUploadError(`No se pudo subir la imagen: ${error.message}`);
-    } else {
-      const { data } = supabase.storage.from('product-images').getPublicUrl(path);
-      setImageUrl(data.publicUrl);
-    }
-    setUploading(false);
   }
 
   return (
@@ -128,26 +105,7 @@ export default function ProductForm({ product, saved }) {
       {/* IMAGEN */}
       <section className="bg-white rounded-2xl border border-pochi-border p-6 space-y-3">
         <h2 className="font-serif font-bold text-lg text-pochi-blue">Imagen</h2>
-        <div className="flex flex-col sm:flex-row gap-4 items-start">
-          <div className="w-32 h-32 rounded-xl bg-pochi-cream border border-pochi-border overflow-hidden shrink-0">
-            {imageUrl && <img src={imageUrl} alt="" className="w-full h-full object-cover" />}
-          </div>
-          <div className="flex-1 w-full space-y-2">
-            <label className="inline-flex items-center gap-2 cursor-pointer bg-pochi-blue hover:bg-pochi-dark text-white font-semibold px-4 py-2 rounded-xl text-sm">
-              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
-              Subir imagen
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleUpload} className="sr-only" />
-            </label>
-            <input
-              name="image_url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="o pega una URL de imagen"
-              className={inputClass}
-            />
-            {uploadError && <p className="text-sm text-red-700">{uploadError}</p>}
-          </div>
-        </div>
+        <ImageField defaultValue={product?.image_url} onUploadingChange={setUploading} />
       </section>
 
       {/* VARIANTES */}

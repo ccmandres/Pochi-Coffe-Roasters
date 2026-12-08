@@ -48,6 +48,7 @@ La marca combina estética artesanal cálida con contrastes limpios y modernos:
 * **Ventas:** filtros por fecha y estado, indicadores (ventas confirmadas, ganancia estimada, pendientes de pago, ticket promedio) y tabla de pedidos con acceso directo al WhatsApp del cliente.
 * **Exportar a Excel** (`/admin/exportar`): archivo `.xlsx` con 3 hojas: *Pedidos*, *Detalle* (una fila por producto, con costo y margen) y *Resumen* (totales por mes y por producto).
 * **Productos:** crear, editar u ocultar productos; subir imagen (Supabase Storage); editar formatos con precio, **costo** (opcional, para calcular la ganancia) y stock.
+* **Recetas:** editar cada método de preparación (V60, prensa, italiana, espresso o nuevos): link del **video publicado** (YouTube/Shorts, Instagram, TikTok o Vimeo, se incrusta en la página), utensilios, pasos y **recomendaciones para tomarlo** (una por línea). En la portada, cada receta abre `/recetas/[slug]` en una pestaña nueva.
 * **Configuración:** número de WhatsApp que recibe comprobantes, datos bancarios, costo de despacho y dirección de retiro.
 
 ### Crear el usuario encargado
@@ -76,6 +77,8 @@ Base de datos: aplicar en orden los archivos de `supabase/migrations/` (SQL Edit
 | `*_schema.sql` | Tablas, RLS, funciones `create_order` / `get_order_public` / `is_admin` y triggers de estado/stock |
 | `*_storage.sql` | Bucket público `product-images` (escritura solo admin) |
 | `*_seed.sql` | Catálogo inicial. **Los precios de 500g/1kg, el stock y los datos bancarios son de ejemplo**: ajustarlos en `/admin` |
+| `*_delete_cancelled_orders.sql` | Permite al admin eliminar pedidos cancelados |
+| `*_recipes.sql` | Tabla `recipes` (lectura pública, edición admin) con las 4 recetas iniciales (sin video) |
 
 **Seguridad:** la app solo usa la *publishable key*. Los clientes no pueden leer ni escribir las tablas de pedidos directamente: lo hacen mediante funciones `SECURITY DEFINER` que validan todo. El panel valida la sesión y el rol admin en el servidor (`requireAdmin()`), además de las políticas RLS.
 
@@ -92,22 +95,25 @@ pochi-coffe-roasters/
 │   │   ├── productos/[slug]/     # Ficha de producto: formato, molienda, cantidad
 │   │   ├── checkout/             # Formulario + Server Action placeOrder
 │   │   ├── pedido/[id]/          # Orden de compra: datos de transferencia + WhatsApp
+│   │   ├── recetas/              # Listado y receta: video, paso a paso y cómo disfrutarlo
 │   │   └── admin/
 │   │       ├── login/            # Ingreso del encargado
 │   │       ├── actions.js        # Server Actions del panel
 │   │       ├── exportar/route.js # Descarga Excel
-│   │       └── (panel)/          # Ventas, detalle de pedido, productos, configuración
+│   │       └── (panel)/          # Ventas, detalle de pedido, productos, recetas, configuración
 │   ├── components/
 │   │   ├── cart/                 # CartProvider (localStorage) y CartDrawer
 │   │   ├── shop/                 # ProductPurchase, CheckoutForm, CopyButton
-│   │   ├── admin/                # OrderStatusActions, ProductForm, SettingsForm
+│   │   ├── admin/                # OrderStatusActions, ProductForm, RecipeForm, ImageField, SettingsForm
+│   │   ├── recipes/              # RecipeCard y RecipeVideo (incrustar video)
 │   │   └── Header, Footer, ProductCatalog, DripBags, HowToBuy, OurStory, BrewingGuide
 │   └── lib/
 │       ├── supabase/             # Clientes server (cookies), public (anónimo/cacheable) y browser
 │       ├── catalog.js            # Lecturas cacheadas ('use cache' + cacheTag) de productos y configuración
 │       ├── orders.js             # Filtros, consultas y métricas de ventas
 │       ├── auth.js               # requireAdmin()
-│       └── format.js             # CLP, estados, moliendas, links de WhatsApp
+│       ├── format.js             # CLP, estados, moliendas, links de WhatsApp
+│       └── video.js              # Convierte links de YouTube/Instagram/TikTok/Vimeo en URL embebible
 ├── .env.example
 └── next.config.mjs               # cacheComponents + partialPrefetching activados
 ```
