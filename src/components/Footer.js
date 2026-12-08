@@ -1,6 +1,7 @@
-'use client';
-
-import { Send, MapPin, Mail, Phone, Heart } from 'lucide-react';
+import { Send, MapPin, Mail, Heart } from 'lucide-react';
+import Link from 'next/link';
+import { getSettings } from '@/lib/catalog';
+import { whatsappUrl } from '@/lib/format';
 
 function Instagram({ className = "w-4 h-4" }) {
     return (
@@ -27,9 +28,11 @@ const instagramPosts = [
   'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?q=80&w=400&auto=format&fit=crop'
 ];
 
-export default function Footer() {
+export default async function Footer() {
+  const settings = await getSettings();
+
   return (
-    <footer className="bg-pochi-cream border-t border-pochi-border pt-16 pb-12">
+    <footer id="contacto" className="bg-pochi-cream border-t border-pochi-border pt-16 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* SECCIÓN FEED DE INSTAGRAM (@pochicoffeeroasters) */}
@@ -101,11 +104,11 @@ export default function Footer() {
           <div className="md:col-span-2 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-pochi-dark">Navegación</h4>
             <ul className="space-y-2 text-xs text-pochi-gray">
-              <li><a href="#inicio" className="hover:text-pochi-orange">Inicio</a></li>
-              <li><a href="#cafes" className="hover:text-pochi-orange">Cafés</a></li>
-              <li><a href="#drip-bags" className="hover:text-pochi-orange">Drip Bags</a></li>
-              <li><a href="#historia" className="hover:text-pochi-orange">Nuestra Historia</a></li>
-              <li><a href="#preparacion" className="hover:text-pochi-orange">Preparación</a></li>
+              <li><Link href="/#inicio" className="hover:text-pochi-orange">Inicio</Link></li>
+              <li><Link href="/#cafes" className="hover:text-pochi-orange">Cafés</Link></li>
+              <li><Link href="/#drip-bags" className="hover:text-pochi-orange">Drip Bags</Link></li>
+              <li><Link href="/#historia" className="hover:text-pochi-orange">Nuestra Historia</Link></li>
+              <li><Link href="/#preparacion" className="hover:text-pochi-orange">Preparación</Link></li>
             </ul>
           </div>
 
@@ -113,8 +116,8 @@ export default function Footer() {
           <div className="md:col-span-3 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-pochi-dark">Información</h4>
             <ul className="space-y-2 text-xs text-pochi-gray">
-              <li><a href="#" className="hover:text-pochi-orange">Despachos</a></li>
-              <li><a href="#" className="hover:text-pochi-orange">Formas de pago</a></li>
+              <li><Link href="/#como-comprar" className="hover:text-pochi-orange">Despachos</Link></li>
+              <li><Link href="/#como-comprar" className="hover:text-pochi-orange">Formas de pago</Link></li>
               <li><a href="#" className="hover:text-pochi-orange">Preguntas frecuentes</a></li>
               <li><a href="#" className="hover:text-pochi-orange">Términos y condiciones</a></li>
               <li><a href="#" className="hover:text-pochi-orange">Política de privacidad</a></li>
@@ -138,7 +141,7 @@ export default function Footer() {
             {/* BOTÓN WHATSAPP IGUAL AL BOCETO */}
             <div className="pt-2">
               <a 
-                href="https://wa.me/56912345678" 
+                href={whatsappUrl(settings.whatsapp_number)} 
                 target="_blank" 
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 bg-pochi-blue hover:bg-pochi-dark text-white font-medium px-4 py-2.5 rounded-xl text-xs transition-colors shadow-xs"

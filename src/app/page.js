@@ -4,9 +4,17 @@ import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import OurStory from '@/components/OurStory';
 import ProductCatalog from '@/components/ProductCatalog';
+import HowToBuy from '@/components/HowToBuy';
+import { getProducts, getSettings } from '@/lib/catalog';
 import { ArrowRight, Coffee, Flame, Globe2, CupSoda } from 'lucide-react';
 
-export default function Home() {
+export default async function Home() {
+  const [coffees, dripBags, settings] = await Promise.all([
+    getProducts('cafe'),
+    getProducts('drip_bag'),
+    getSettings(),
+  ]);
+
   return (
     <main className="min-h-screen bg-pochi-cream font-sans">
       <Header />
@@ -104,11 +112,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ESPACIO PARA SIGUIENTE SECCIÓN (NUESTROS CAFÉS) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-pochi-gray">
-        <ProductCatalog />
-      </section>
-      <DripBags />
+      <ProductCatalog products={coffees} />
+      <DripBags products={dripBags} />
+      <HowToBuy settings={settings} />
       <OurStory/>
       <BrewingGuide />
       <Footer />

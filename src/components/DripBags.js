@@ -1,29 +1,52 @@
-'use client';
-
+import Link from 'next/link';
 import { ArrowRight, Coffee } from 'lucide-react';
+import { formatCLP, minPrice } from '@/lib/format';
 
-const dripBagProducts = [
-  {
-    id: 'drip-5',
-    title: 'Caja 5 Drip Bags',
-    subtitle: '5 sobres de 10g',
-    price: '$6.500',
-    image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=500&auto=format&fit=crop'
-  },
-  {
-    id: 'drip-10',
-    title: 'Caja 10 Drip Bags',
-    subtitle: '10 sobres de 10g',
-    price: '$12.000',
-    image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?q=80&w=500&auto=format&fit=crop'
-  }
-];
+export function DripBagCard({ product }) {
+  const soldOut = product.variants.every((v) => v.stock <= 0);
 
-export default function DripBags() {
+  return (
+    <div className="bg-pochi-cream rounded-2xl p-5 border border-pochi-border flex flex-col justify-between hover:shadow-md transition-shadow group">
+      {/* IMAGEN DE LA CAJA */}
+      <Link
+        href={`/productos/${product.slug}`}
+        className="relative w-full aspect-square rounded-xl bg-white overflow-hidden mb-4 p-4 flex items-center justify-center"
+      >
+        <img
+          src={product.image_url}
+          alt={product.name}
+          className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
+        />
+        <span className="absolute top-3 left-3 bg-pochi-blue text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
+          {soldOut ? 'Agotado' : 'Pochi'}
+        </span>
+      </Link>
+
+      {/* DETALLES */}
+      <div className="space-y-1 mb-4">
+        <h3 className="text-lg font-serif font-bold text-pochi-dark">{product.name}</h3>
+        <p className="text-xs text-pochi-gray">{product.tasting_notes}</p>
+        <p className="text-sm font-bold text-pochi-dark pt-1">
+          Desde <span className="text-base text-pochi-orange">{formatCLP(minPrice(product.variants))}</span>
+        </p>
+      </div>
+
+      {/* BOTÓN */}
+      <Link
+        href={`/productos/${product.slug}`}
+        className="block text-center w-full bg-pochi-orange hover:bg-pochi-orange-hover text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors shadow-xs"
+      >
+        Ver producto
+      </Link>
+    </div>
+  );
+}
+
+export default function DripBags({ products = [] }) {
   return (
     <section id="drip-bags" className="bg-white py-16 md:py-24 border-t border-pochi-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* ENCABEZADO DE SECCIÓN */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
           <div>
@@ -39,62 +62,29 @@ export default function DripBags() {
             </p>
           </div>
 
-          <a 
-            href="#todos-los-dripbags" 
+          <Link
+            href="/tienda?tipo=drip_bag"
             className="inline-flex items-center gap-1 text-sm font-semibold text-pochi-dark hover:text-pochi-orange transition-colors mt-4 md:mt-0"
           >
             Ver todos
             <ArrowRight className="w-4 h-4" />
-          </a>
+          </Link>
         </div>
 
         {/* CONTENIDO PRINCIPAL: TARJETAS Y BANNER DESTACADO */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          
-          {/* COLUMNA IZQUIERDA: PRODUCTOS (5 Y 10 PACK) */}
+
+          {/* COLUMNA IZQUIERDA: PRODUCTOS */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {dripBagProducts.map((product) => (
-              <div 
-                key={product.id}
-                className="bg-pochi-cream rounded-2xl p-5 border border-pochi-border flex flex-col justify-between hover:shadow-md transition-shadow group"
-              >
-                {/* IMAGEN DE LA CAJA */}
-                <div className="relative w-full aspect-square rounded-xl bg-white overflow-hidden mb-4 p-4 flex items-center justify-center">
-                  <img 
-                    src={product.image} 
-                    alt={product.title}
-                    className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <span className="absolute top-3 left-3 bg-pochi-blue text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
-                    Pochi
-                  </span>
-                </div>
-
-                {/* DETALLES */}
-                <div className="space-y-1 mb-4">
-                  <h3 className="text-lg font-serif font-bold text-pochi-dark">
-                    {product.title}
-                  </h3>
-                  <p className="text-xs text-pochi-gray">
-                    {product.subtitle}
-                  </p>
-                  <p className="text-sm font-bold text-pochi-dark pt-1">
-                    Desde <span className="text-base text-pochi-orange">{product.price}</span>
-                  </p>
-                </div>
-
-                {/* BOTÓN */}
-                <button className="w-full bg-pochi-orange hover:bg-pochi-orange-hover text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors shadow-xs">
-                  Ver producto
-                </button>
-              </div>
+            {products.slice(0, 2).map((product) => (
+              <DripBagCard key={product.id} product={product} />
             ))}
           </div>
 
           {/* COLUMNA DERECHA: BANNER DE USO E ILUSTRACIÓN DE PREPARACIÓN */}
           <div className="lg:col-span-5 relative rounded-2xl overflow-hidden min-h-[320px] lg:min-h-full border border-pochi-border shadow-xs group">
-            <img 
-              src="https://images.unsplash.com/photo-1517256064527-09c73fc73e38?q=80&w=800&auto=format&fit=crop" 
+            <img
+              src="https://images.unsplash.com/photo-1517256064527-09c73fc73e38?q=80&w=800&auto=format&fit=crop"
               alt="Preparación de Drip Bag en taza"
               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />

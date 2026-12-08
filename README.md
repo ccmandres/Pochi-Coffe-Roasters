@@ -1,16 +1,17 @@
 # ☕ Pochi Coffee Roasters — Plataforma Web & E-Commerce
 
-Plataforma web oficial y tienda e-commerce para **Pochi Coffee Roasters**, tostaduría de café de especialidad ubicada en Santiago, Chile. El proyecto evoluciona desde un prototipo visual (MVP) hacia una tienda online completa con gestión dinámica de inventario, carrito de compras y pasarelas de pago locales (Webpay / MercadoPago).
+Plataforma web oficial y tienda e-commerce para **Pochi Coffee Roasters**, tostaduría de café de especialidad ubicada en Santiago, Chile. Vende cafés (en grano o molido) y drip bags con **pago por transferencia bancaria** y confirmación del comprobante vía WhatsApp, e incluye un **panel para el encargado** con ventas, exportación a Excel y gestión de productos.
 
 ---
 
 ## 🛠️ Stack Tecnológico
 
-* **Framework Frontend:** Next.js 16 (App Router) — JavaScript (`.js` / `.jsx`)
+* **Framework Frontend:** Next.js 16 (App Router, `cacheComponents`) — JavaScript (`.js` / `.jsx`)
 * **Estilos:** Tailwind CSS v4 (configuración mediante directiva `@theme` en `src/app/globals.css`)
 * **Íconos:** `lucide-react` + componentes SVG personalizados (ej. Instagram)
-* **Backend & Base de Datos:** Supabase (PostgreSQL + Data API RESTful + Supabase Storage)
-* **Pasarelas de Pago (Fase futura):** Transbank Webpay Plus / MercadoPago Chile
+* **Backend & Base de Datos:** Supabase (PostgreSQL + Auth + Storage) con `@supabase/ssr`
+* **Excel:** `exceljs`
+* **Pagos:** transferencia bancaria (actual). Fase futura: Transbank Webpay Plus / MercadoPago Chile
 * **Control de Versiones:** Git & GitHub (`main` para producción, `develop` para desarrollo)
 
 ---
@@ -30,34 +31,83 @@ La marca combina estética artesanal cálida con contrastes limpios y modernos:
 * **Tipografía:** Combinación de títulos con estilo `font-serif` y cuerpos de texto limpios en `font-sans`.
 
 ---
-# Instalar dependencias
+
+## 🛒 Flujo de compra (pago por transferencia)
+
+1. El cliente elige productos en `/tienda` o `/productos/[slug]`:
+   * **Cafés:** formato (250g / 500g / 1kg) + **En grano** o **Molido** (V60, Prensa francesa, Cafetera italiana, Espresso).
+   * **Drip bags:** Caja x5 / Caja x10.
+2. El carrito se guarda en el navegador (`localStorage`) y se abre desde el ícono de la bolsa.
+3. En `/checkout` ingresa sus datos y elige **despacho** (dirección + comuna, costo fijo configurable) o **retiro** (gratis).
+4. Al confirmar se llama a la función `create_order` de Postgres: **recalcula precios desde la BD, valida y descuenta stock** y crea la orden en una sola transacción.
+5. El cliente llega a `/pedido/[id]` (**orden de compra**): ve los datos bancarios (con botones para copiar) y un botón **"Enviar comprobante por WhatsApp"** con el mensaje ya escrito (n.º de pedido, nombre y total).
+6. El encargado verifica la transferencia en su banco y en el panel presiona **"Confirmar pago recibido"** → luego *En preparación* → *Enviado* → *Entregado*. Si cancela, el stock vuelve al inventario y el pedido queda como *Cancelado* (no cuenta como venta); un pedido cancelado se puede reactivar o **eliminar definitivamente**.
+
+## 🧑‍💼 Panel del encargado (`/admin`)
+
+* **Ventas:** filtros por fecha y estado, indicadores (ventas confirmadas, ganancia estimada, pendientes de pago, ticket promedio) y tabla de pedidos con acceso directo al WhatsApp del cliente.
+* **Exportar a Excel** (`/admin/exportar`): archivo `.xlsx` con 3 hojas: *Pedidos*, *Detalle* (una fila por producto, con costo y margen) y *Resumen* (totales por mes y por producto).
+* **Productos:** crear, editar u ocultar productos; subir imagen (Supabase Storage); editar formatos con precio, **costo** (opcional, para calcular la ganancia) y stock.
+* **Configuración:** número de WhatsApp que recibe comprobantes, datos bancarios, costo de despacho y dirección de retiro.
+
+### Crear el usuario encargado
+1. En Supabase: **Authentication → Users → Add user** (correo + contraseña, marcar *Auto Confirm User*).
+2. En **SQL Editor** ejecutar:
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'correo-del-encargado@ejemplo.cl';
+   ```
+3. Ingresar en `/admin/login` (también accesible desde el ícono de usuario del header).
+
+---
+
+## ⚙️ Puesta en marcha
+
+```bash
 npm install
-
-# Instalar cliente de Supabase (para TAR-011)
-npm install @supabase/supabase-js
-
-# Levantar servidor de desarrollo
+cp .env.example .env.local   # completar URL y publishable key de Supabase
 npm run dev
+```
 
+Base de datos: aplicar en orden los archivos de `supabase/migrations/` (SQL Editor o `supabase db push`):
 
-## 📁 Estructura Actual del Proyecto
+| Archivo | Contenido |
+| --- | --- |
+| `*_schema.sql` | Tablas, RLS, funciones `create_order` / `get_order_public` / `is_admin` y triggers de estado/stock |
+| `*_storage.sql` | Bucket público `product-images` (escritura solo admin) |
+| `*_seed.sql` | Catálogo inicial. **Los precios de 500g/1kg, el stock y los datos bancarios son de ejemplo**: ajustarlos en `/admin` |
+
+**Seguridad:** la app solo usa la *publishable key*. Los clientes no pueden leer ni escribir las tablas de pedidos directamente: lo hacen mediante funciones `SECURITY DEFINER` que validan todo. El panel valida la sesión y el rol admin en el servidor (`requireAdmin()`), además de las políticas RLS.
+
+## 📁 Estructura del Proyecto
 
 ```text
 pochi-coffe-roasters/
-├── public/                     # Assets estáticos locales (imágenes temporales/logos)
+├── supabase/migrations/          # Esquema, storage y datos iniciales (SQL)
 ├── src/
+│   ├── proxy.js                  # Refresca la sesión de Supabase y protege /admin (Next 16: ex-middleware)
 │   ├── app/
-│   │   ├── globals.css         # Configuración de Tailwind v4 y variables de color @theme
-│   │   ├── layout.js           # Estructura global HTML y metadatos
-│   │   └── page.js             # Landing Page principal (integra todas las secciones del MVP)
-│   └── components/
-│       ├── Header.js           # Navbar sticky blanco, navegación desktop/mobile, buscador, perfil y badge carrito
-│       ├── ProductCatalog.js   # Sección "Nuestros cafés" (Grid 4 columnas con notas de cata, proceso y variedad)
-│       ├── DripBags.js         # Sección "Drip Bags" (Cajas x5 y x10 + banner ilustrativo lateral)
-│       ├── OurStory.js         # Sección "Nuestra historia" (Storytelling homenaje a la abuela + composición gráfica)
-│       ├── BrewingGuide.js     # Sección "Cómo preparar" (Métodos V60, Prensa Francesa, Cafetera Italiana, Espresso)
-│       └── Footer.js           # Feed de Instagram (@pochicoffeeroasters), enlaces, contacto y botón WhatsApp
-├── .gitignore                  # Configurado para ignorar node_modules, .next y .env*
-├── next.config.mjs             # Configuración de Next.js
-├── package.json                # Dependencias (next, react, react-dom, lucide-react, tailwindcss)
-└── README.md                   # Documentación del proyecto y contexto para asistentes AI
+│   │   ├── page.js               # Landing (catálogo desde Supabase)
+│   │   ├── tienda/               # Listado completo con filtro Cafés / Drip Bags
+│   │   ├── productos/[slug]/     # Ficha de producto: formato, molienda, cantidad
+│   │   ├── checkout/             # Formulario + Server Action placeOrder
+│   │   ├── pedido/[id]/          # Orden de compra: datos de transferencia + WhatsApp
+│   │   └── admin/
+│   │       ├── login/            # Ingreso del encargado
+│   │       ├── actions.js        # Server Actions del panel
+│   │       ├── exportar/route.js # Descarga Excel
+│   │       └── (panel)/          # Ventas, detalle de pedido, productos, configuración
+│   ├── components/
+│   │   ├── cart/                 # CartProvider (localStorage) y CartDrawer
+│   │   ├── shop/                 # ProductPurchase, CheckoutForm, CopyButton
+│   │   ├── admin/                # OrderStatusActions, ProductForm, SettingsForm
+│   │   └── Header, Footer, ProductCatalog, DripBags, HowToBuy, OurStory, BrewingGuide
+│   └── lib/
+│       ├── supabase/             # Clientes server (cookies), public (anónimo/cacheable) y browser
+│       ├── catalog.js            # Lecturas cacheadas ('use cache' + cacheTag) de productos y configuración
+│       ├── orders.js             # Filtros, consultas y métricas de ventas
+│       ├── auth.js               # requireAdmin()
+│       └── format.js             # CLP, estados, moliendas, links de WhatsApp
+├── .env.example
+└── next.config.mjs               # cacheComponents + partialPrefetching activados
+```
