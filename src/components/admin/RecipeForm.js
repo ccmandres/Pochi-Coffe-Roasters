@@ -115,8 +115,8 @@ export default function RecipeForm({ recipe, saved }) {
 
       {/* IMAGEN Y PUBLICACIÓN */}
       <section className="bg-white rounded-2xl border border-pochi-border p-6 space-y-4">
-        <h2 className="font-serif font-bold text-lg text-pochi-blue">Imagen y publicación</h2>
-        <ImageField defaultValue={recipe?.image_url} onUploadingChange={setUploading} />
+        <h2 className="font-serif font-bold text-lg text-pochi-blue">Imágenes y publicación</h2>
+        <ImageField defaultValue={[recipe?.image_url, ...(recipe?.gallery ?? [])]} onUploadingChange={setUploading} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className={labelClass}>
             Slug (URL)

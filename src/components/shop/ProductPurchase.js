@@ -31,6 +31,7 @@ export default function ProductPurchase({ product }) {
       variantLabel: variant.label,
       grind,
       price: variant.price,
+      listPrice: variant.list_price ?? variant.price,
       image: product.image_url,
       stock: variant.stock,
       quantity,
@@ -42,7 +43,20 @@ export default function ProductPurchase({ product }) {
 
   return (
     <div className="space-y-6">
-      <p className="text-3xl font-bold text-pochi-dark">{formatCLP(variant?.price)}</p>
+      <div className="flex items-baseline flex-wrap gap-x-3 gap-y-1">
+        <p className="text-3xl font-bold text-pochi-dark">{formatCLP(variant?.price)}</p>
+        {variant?.list_price > variant?.price && (
+          <>
+            <p className="text-lg text-pochi-gray line-through">{formatCLP(variant.list_price)}</p>
+            <span
+              className="text-xs font-bold text-white px-2 py-1 rounded-md"
+              style={{ backgroundColor: product.discount?.color }}
+            >
+              {product.discount?.label} −{product.discount?.percent}%
+            </span>
+          </>
+        )}
+      </div>
 
       {/* FORMATO */}
       <fieldset>

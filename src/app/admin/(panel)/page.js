@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Download, MessageCircle } from 'lucide-react';
+import { Download, Gift, MessageCircle } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { computeStats, fetchOrders, filtersToQuery, parseOrderFilters } from '@/lib/orders';
 import {
@@ -83,7 +83,11 @@ export default async function SalesPage({ searchParams }) {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <Kpi label="Ventas confirmadas" value={formatCLP(stats.revenue)} hint={`${stats.paidCount} pedidos pagados`} />
+        <Kpi
+          label="Ventas confirmadas"
+          value={formatCLP(stats.revenue)}
+          hint={`${stats.paidCount} pedidos pagados${stats.discounts ? ` · ${formatCLP(stats.discounts)} en descuentos` : ''}`}
+        />
         <Kpi
           label="Ganancia estimada"
           value={formatCLP(stats.profit)}
@@ -128,6 +132,18 @@ export default async function SalesPage({ searchParams }) {
                         <Link href={`/admin/pedidos/${o.id}`} className="text-pochi-blue hover:text-pochi-orange">
                           {formatOrderNumber(o.order_number)}
                         </Link>
+                        <span className="flex flex-wrap gap-1 mt-1">
+                          {o.is_gift && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-pochi-orange" title="Pedido para regalo">
+                              <Gift className="w-3 h-3" /> Regalo
+                            </span>
+                          )}
+                          {o.promotion_names?.map((name) => (
+                            <span key={name} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">
+                              {name}
+                            </span>
+                          ))}
+                        </span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-pochi-gray">{formatDate(o.created_at)}</td>
                       <td className="px-4 py-3">

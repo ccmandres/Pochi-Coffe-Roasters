@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ExternalLink, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Gift, MessageCircle } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { saveAdminNotes } from '@/app/admin/actions';
 import OrderStatusActions from '@/components/admin/OrderStatusActions';
@@ -52,6 +52,20 @@ export default async function AdminOrderPage({ params }) {
         </div>
         <span className={`self-start text-sm font-semibold px-3 py-1.5 rounded-full border ${status.className}`}>{status.label}</span>
       </div>
+
+      {order.is_gift && (
+        <section className="rounded-2xl border-2 border-pochi-orange bg-orange-50 p-5 flex items-start gap-3">
+          <Gift className="w-6 h-6 text-pochi-orange shrink-0" />
+          <div>
+            <p className="font-semibold text-pochi-dark">Pedido para regalo: incluye tarjeta</p>
+            {order.gift_message ? (
+              <p className="text-pochi-dark mt-1 italic">“{order.gift_message}”</p>
+            ) : (
+              <p className="text-sm text-pochi-gray mt-1">Sin mensaje (tarjeta en blanco o solo con la firma de Pochi).</p>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="bg-white rounded-2xl border border-pochi-border p-6 space-y-3">
         <h2 className="font-serif font-bold text-lg text-pochi-blue">Acciones</h2>
@@ -119,11 +133,24 @@ export default async function AdminOrderPage({ params }) {
             <tbody className="divide-y divide-pochi-border">
               {order.order_items.map((item) => (
                 <tr key={item.id}>
-                  <td className="px-4 py-3 font-medium text-pochi-dark">{item.product_name}</td>
+                  <td className="px-4 py-3 font-medium text-pochi-dark">
+                    {item.product_name}
+                    {item.promotion_name && (
+                      <span className="block text-[11px] font-semibold text-red-700">
+                        {item.promotion_name}
+                        {item.discount_percent > 0 ? ` −${item.discount_percent}%` : ''}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">{item.variant_label}</td>
                   <td className="px-4 py-3">{item.grind ? grindLabel(item.grind) : '—'}</td>
                   <td className="px-4 py-3 text-right">{item.quantity}</td>
-                  <td className="px-4 py-3 text-right">{formatCLP(item.unit_price)}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    {formatCLP(item.unit_price)}
+                    {item.list_price > item.unit_price && (
+                      <span className="block text-xs text-pochi-gray line-through">{formatCLP(item.list_price)}</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-right font-semibold">{formatCLP(item.line_total)}</td>
                 </tr>
               ))}
@@ -133,8 +160,16 @@ export default async function AdminOrderPage({ params }) {
                 <td colSpan={5} className="px-4 py-2 text-right text-pochi-gray">Subtotal</td>
                 <td className="px-4 py-2 text-right">{formatCLP(order.subtotal)}</td>
               </tr>
+              {order.discount_total > 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-2 text-right text-pochi-gray">Descuento promoción (ya aplicado)</td>
+                  <td className="px-4 py-2 text-right text-red-700">−{formatCLP(order.discount_total)}</td>
+                </tr>
+              )}
               <tr>
-                <td colSpan={5} className="px-4 py-2 text-right text-pochi-gray">Envío</td>
+                <td colSpan={5} className="px-4 py-2 text-right text-pochi-gray">
+                  Envío{order.shipping_discount > 0 ? ` (gratis por promoción, normal ${formatCLP(order.shipping_discount)})` : ''}
+                </td>
                 <td className="px-4 py-2 text-right">{formatCLP(order.shipping_cost)}</td>
               </tr>
               <tr>

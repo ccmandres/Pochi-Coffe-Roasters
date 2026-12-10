@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Coffee } from 'lucide-react';
-import { formatCLP, minPrice } from '@/lib/format';
+import HoverImage from '@/components/HoverImage';
+import CampaignBadge, { FromPrice } from '@/components/promotions/CampaignBadge';
 
 export function DripBagCard({ product }) {
   const soldOut = product.variants.every((v) => v.stock <= 0);
@@ -12,23 +13,20 @@ export function DripBagCard({ product }) {
         href={`/productos/${product.slug}`}
         className="relative w-full aspect-square rounded-xl bg-white overflow-hidden mb-4 p-4 flex items-center justify-center"
       >
-        <img
-          src={product.image_url}
-          alt={product.name}
-          className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
-        />
+        <HoverImage src={product.image_url} gallery={product.gallery} alt={product.name} className="rounded-lg" />
         <span className="absolute top-3 left-3 bg-pochi-blue text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
-          {soldOut ? 'Agotado' : 'Pochi'}
+          {soldOut ? 'Agotado' : product.type === 'pack' ? 'Regalo' : 'Pochi'}
         </span>
+        <CampaignBadge product={product} />
       </Link>
 
       {/* DETALLES */}
       <div className="space-y-1 mb-4">
         <h3 className="text-lg font-serif font-bold text-pochi-dark">{product.name}</h3>
         <p className="text-xs text-pochi-gray">{product.tasting_notes}</p>
-        <p className="text-sm font-bold text-pochi-dark pt-1">
-          Desde <span className="text-base text-pochi-orange">{formatCLP(minPrice(product.variants))}</span>
-        </p>
+        <div className="pt-1">
+          <FromPrice variants={product.variants} priceClassName="text-base font-bold text-pochi-orange" />
+        </div>
       </div>
 
       {/* BOTÓN */}

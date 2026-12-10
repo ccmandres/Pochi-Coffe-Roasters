@@ -8,6 +8,7 @@ import { useCart } from '@/components/cart/CartProvider';
 const NAV_LINKS = [
   { href: '/#inicio', label: 'Inicio' },
   { href: '/tienda', label: 'Tienda' },
+  { href: '/promociones', label: 'Promociones', highlight: true },
   { href: '/#cafes', label: 'Cafés' },
   { href: '/#drip-bags', label: 'Drip Bags' },
   { href: '/#historia', label: 'Nuestra Historia' },
@@ -36,9 +37,13 @@ export default function Header() {
         </div>
 
         {/* NAVEGACIÓN DESKTOP */}
-        <nav className="hidden lg:flex items-center space-x-8 text-sm font-medium text-pochi-dark">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-8 text-sm font-medium text-pochi-dark">
           {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="hover:text-pochi-orange transition-colors">
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`hover:text-pochi-orange transition-colors ${link.highlight ? 'text-pochi-orange font-semibold' : ''}`}
+            >
               {link.label}
             </Link>
           ))}

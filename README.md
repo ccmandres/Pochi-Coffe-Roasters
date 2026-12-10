@@ -43,12 +43,22 @@ La marca combina estética artesanal cálida con contrastes limpios y modernos:
 5. El cliente llega a `/pedido/[id]` (**orden de compra**): ve los datos bancarios (con botones para copiar) y un botón **"Enviar comprobante por WhatsApp"** con el mensaje ya escrito (n.º de pedido, nombre y total).
 6. El encargado verifica la transferencia en su banco y en el panel presiona **"Confirmar pago recibido"** → luego *En preparación* → *Enviado* → *Entregado*. Si cancela, el stock vuelve al inventario y el pedido queda como *Cancelado* (no cuenta como venta); un pedido cancelado se puede reactivar o **eliminar definitivamente**.
 
+## 🎁 Promociones de temporada (Navidad, San Valentín, Halloween…)
+
+* Cada campaña tiene **fechas** (hora de Chile) y se activa/desactiva sola; mientras está vigente aparece un **banner** en la portada y en `/promociones`.
+* Mecánicas: **% de descuento** en todo el catálogo (cafés y drip bags) o en productos elegidos, **packs de regalo** exclusivos (producto tipo *Pack / regalo* marcado como "Exclusivo de campaña": solo se ve y se vende durante la campaña), **despacho gratis** desde un monto y **aviso de fecha límite** de despacho.
+* En el checkout el cliente puede marcar **"Es para regalo"** y dejar el mensaje de la tarjeta.
+* El descuento y el despacho gratis se calculan **en la base de datos** (`create_order`), igual que los precios. Si coinciden varias campañas, se aplica el mayor descuento.
+* Cada ítem vendido guarda precio normal, % y campaña: el panel muestra ventas y descuento dado **por campaña**, y el Excel incluye columnas de promoción/regalo y una tabla *Por campaña*.
+
 ## 🧑‍💼 Panel del encargado (`/admin`)
 
 * **Ventas:** filtros por fecha y estado, indicadores (ventas confirmadas, ganancia estimada, pendientes de pago, ticket promedio) y tabla de pedidos con acceso directo al WhatsApp del cliente.
 * **Exportar a Excel** (`/admin/exportar`): archivo `.xlsx` con 3 hojas: *Pedidos*, *Detalle* (una fila por producto, con costo y margen) y *Resumen* (totales por mes y por producto).
 * **Productos:** crear, editar u ocultar productos; subir imagen (Supabase Storage); editar formatos con precio, **costo** (opcional, para calcular la ganancia) y stock.
 * **Recetas:** editar cada método de preparación (V60, prensa, italiana, espresso o nuevos): link del **video publicado** (YouTube/Shorts, Instagram, TikTok o Vimeo, se incrusta en la página), utensilios, pasos y **recomendaciones para tomarlo** (una por línea). En la portada, cada receta abre `/recetas/[slug]` en una pestaña nueva.
+* **Promociones:** crear y editar campañas (fechas, banner y color, descuento, despacho gratis, aviso) con sus ventas. Los packs se crean en Productos.
+* **Imágenes:** productos, recetas y promociones aceptan **varias imágenes** (hasta 12, se pueden subir varias a la vez). La marcada como *Portada* se usa en tarjetas; en la tienda se ven como galería y en el banner de la promoción van rotando.
 * **Configuración:** número de WhatsApp que recibe comprobantes, datos bancarios, costo de despacho y dirección de retiro.
 
 ### Crear el usuario encargado
@@ -79,6 +89,9 @@ Base de datos: aplicar en orden los archivos de `supabase/migrations/` (SQL Edit
 | `*_seed.sql` | Catálogo inicial. **Los precios de 500g/1kg, el stock y los datos bancarios son de ejemplo**: ajustarlos en `/admin` |
 | `*_delete_cancelled_orders.sql` | Permite al admin eliminar pedidos cancelados |
 | `*_recipes.sql` | Tabla `recipes` (lectura pública, edición admin) con las 4 recetas iniciales (sin video) |
+| `*_image_galleries.sql` | Columna `gallery` (imágenes adicionales) en productos, recetas y promociones |
+| `*_product_type_pack.sql` | Agrega el tipo de producto `pack` |
+| `*_promotions.sql` | Tablas `promotions` / `promotion_products`, campos de descuento y regalo en pedidos, nuevo `create_order`. Incluye la campaña **Navidad 2026** y el **Pack Navidad** de ejemplo (ajustar precio, stock e imagen) |
 
 **Seguridad:** la app solo usa la *publishable key*. Los clientes no pueden leer ni escribir las tablas de pedidos directamente: lo hacen mediante funciones `SECURITY DEFINER` que validan todo. El panel valida la sesión y el rol admin en el servidor (`requireAdmin()`), además de las políticas RLS.
 
@@ -106,6 +119,7 @@ pochi-coffe-roasters/
 │   │   ├── shop/                 # ProductPurchase, CheckoutForm, CopyButton
 │   │   ├── admin/                # OrderStatusActions, ProductForm, RecipeForm, ImageField, SettingsForm
 │   │   ├── recipes/              # RecipeCard y RecipeVideo (incrustar video)
+│   │   ├── promotions/           # PromoBanner y CampaignBadge (etiqueta y precio tachado)
 │   │   └── Header, Footer, ProductCatalog, DripBags, HowToBuy, OurStory, BrewingGuide
 │   └── lib/
 │       ├── supabase/             # Clientes server (cookies), public (anónimo/cacheable) y browser

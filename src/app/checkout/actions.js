@@ -3,8 +3,8 @@
 import { updateTag } from 'next/cache';
 import { createPublicClient } from '@/lib/supabase/public';
 
-// Crea la orden vía RPC. Los precios, el stock y el costo de envío
-// se calculan en la base de datos; el cliente solo envía IDs y cantidades.
+// Crea la orden vía RPC. Los precios, descuentos de promociones, el stock y el
+// costo de envío se calculan en la base de datos; el cliente solo envía IDs y cantidades.
 export async function placeOrder(prevState, formData) {
   let items;
   try {
@@ -24,6 +24,8 @@ export async function placeOrder(prevState, formData) {
     address: String(formData.get('address') ?? ''),
     comuna: String(formData.get('comuna') ?? ''),
     notes: String(formData.get('notes') ?? ''),
+    is_gift: formData.get('is_gift') === 'on',
+    gift_message: String(formData.get('gift_message') ?? '').slice(0, 300),
   };
 
   const payload = {

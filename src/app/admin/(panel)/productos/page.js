@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { formatCLP } from '@/lib/format';
+import { PRODUCT_TYPE_LABELS } from '@/lib/promotions';
 
 export const metadata = { title: 'Productos' };
 
@@ -9,7 +10,10 @@ export default async function AdminProductsPage() {
   const { supabase } = await requireAdmin();
   const { data: products, error } = await supabase
     .from('products')
-    .select('id, name, type, origin, image_url, active, sort_order, product_variants (id, label, price, unit_cost, stock, active, sort_order)')
+    .select(
+      'id, name, type, origin, image_url, active, sort_order, promotions!products_promotion_id_fkey (name), ' +
+        'product_variants (id, label, price, unit_cost, stock, active, sort_order)'
+    )
     .order('sort_order');
   if (error) throw new Error(error.message);
 
@@ -50,7 +54,12 @@ export default async function AdminProductsPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-pochi-gray">{p.type === 'cafe' ? 'Café' : 'Drip bag'}</td>
+                  <td className="px-4 py-3 text-pochi-gray">
+                    {PRODUCT_TYPE_LABELS[p.type] ?? p.type}
+                    {p.promotions?.name && (
+                      <span className="block text-[11px] font-semibold text-red-700">Solo {p.promotions.name}</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
                       {variants.map((v) => (

@@ -5,6 +5,8 @@ import { ArrowLeft, Landmark, Truck } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductPurchase from '@/components/shop/ProductPurchase';
+import ImageGallery from '@/components/ImageGallery';
+import CampaignBadge from '@/components/promotions/CampaignBadge';
 import { getProductBySlug, getProductSlugs } from '@/lib/catalog';
 
 export async function generateStaticParams() {
@@ -31,9 +33,9 @@ async function ProductDetails({ params }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
-      <div className="rounded-2xl overflow-hidden bg-white border border-pochi-border aspect-square">
-        <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
-      </div>
+      <ImageGallery images={[product.image_url, ...(product.gallery ?? [])]} alt={product.name} className="lg:sticky lg:top-28">
+        <CampaignBadge product={product} className="absolute top-4 left-4 text-xs!" />
+      </ImageGallery>
 
       <div className="space-y-6">
         <div>

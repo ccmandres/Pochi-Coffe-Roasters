@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { formatCLP, minPrice } from '@/lib/format';
+import HoverImage from '@/components/HoverImage';
+import CampaignBadge, { FromPrice } from '@/components/promotions/CampaignBadge';
 
 export function CoffeeCard({ product }) {
-  const from = minPrice(product.variants);
   const soldOut = product.variants.every((v) => v.stock <= 0);
 
   return (
@@ -13,16 +13,18 @@ export function CoffeeCard({ product }) {
         href={`/productos/${product.slug}`}
         className="relative w-full aspect-square rounded-xl bg-pochi-cream overflow-hidden mb-4 flex items-center justify-center p-4"
       >
-        <img
+        <HoverImage
           src={product.image_url}
+          gallery={product.gallery}
           alt={`Café ${product.name} de ${product.origin}`}
-          className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
+          className="rounded-lg"
         />
         {soldOut && (
           <span className="absolute top-3 left-3 bg-pochi-dark text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
             Agotado
           </span>
         )}
+        <CampaignBadge product={product} />
       </Link>
 
       {/* DETALLES DEL CAFÉ */}
@@ -50,10 +52,7 @@ export function CoffeeCard({ product }) {
 
       {/* PRECIO Y BOTÓN */}
       <div className="pt-3 border-t border-gray-100 mt-2 space-y-3">
-        <div className="flex items-baseline gap-1">
-          <span className="text-xs text-pochi-gray">Desde</span>
-          <span className="text-lg font-bold text-pochi-dark">{formatCLP(from)}</span>
-        </div>
+        <FromPrice variants={product.variants} />
 
         <Link
           href={`/productos/${product.slug}`}

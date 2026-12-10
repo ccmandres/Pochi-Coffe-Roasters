@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { CheckCircle2, Landmark, MessageCircle, PackageCheck } from 'lucide-react';
+import { CheckCircle2, Gift, Landmark, MessageCircle, PackageCheck } from 'lucide-react';
 import Header from '@/components/Header';
 import CopyButton from '@/components/shop/CopyButton';
 import { getSettings } from '@/lib/catalog';
@@ -152,8 +152,20 @@ async function OrderDetails({ params }) {
                     {item.variant_label}
                     {item.grind ? ` · ${grindLabel(item.grind, { short: true })}` : ''}
                   </span>
+                  {item.discount_percent > 0 && (
+                    <span className="block text-xs font-semibold text-emerald-700">
+                      {item.promotion_name} −{item.discount_percent}%
+                    </span>
+                  )}
                 </span>
-                <span className="font-semibold text-pochi-dark whitespace-nowrap">{formatCLP(item.line_total)}</span>
+                <span className="text-right whitespace-nowrap">
+                  <span className="block font-semibold text-pochi-dark">{formatCLP(item.line_total)}</span>
+                  {item.list_price > item.unit_price && (
+                    <span className="block text-xs text-pochi-gray line-through">
+                      {formatCLP(item.list_price * item.quantity)}
+                    </span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
@@ -162,18 +174,43 @@ async function OrderDetails({ params }) {
               <dt className="text-pochi-gray">Subtotal</dt>
               <dd>{formatCLP(order.subtotal)}</dd>
             </div>
+            {order.discount_total > 0 && (
+              <div className="flex justify-between text-emerald-700 font-medium">
+                <dt>Ahorraste con la promoción</dt>
+                <dd>−{formatCLP(order.discount_total)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-pochi-gray">
                 {DELIVERY_LABELS[order.delivery_method]}
                 {order.comuna ? ` (${order.comuna})` : ''}
               </dt>
-              <dd>{order.shipping_cost ? formatCLP(order.shipping_cost) : 'Gratis'}</dd>
+              <dd>
+                {order.shipping_cost ? (
+                  formatCLP(order.shipping_cost)
+                ) : order.shipping_discount > 0 ? (
+                  <>
+                    <span className="line-through text-pochi-gray mr-1">{formatCLP(order.shipping_discount)}</span>
+                    <span className="text-emerald-700 font-semibold">Gratis</span>
+                  </>
+                ) : (
+                  'Gratis'
+                )}
+              </dd>
             </div>
             <div className="flex justify-between text-base font-bold pt-2">
               <dt>Total</dt>
               <dd>{formatCLP(order.total)}</dd>
             </div>
           </dl>
+          {order.is_gift && (
+            <div className="rounded-xl bg-pochi-cream border border-pochi-border p-4 text-sm">
+              <p className="flex items-center gap-2 font-semibold text-pochi-dark">
+                <Gift className="w-4 h-4 text-pochi-orange" /> Pedido para regalo
+              </p>
+              {order.gift_message && <p className="text-pochi-gray mt-1 italic">“{order.gift_message}”</p>}
+            </div>
+          )}
         </aside>
       </div>
     </div>

@@ -12,7 +12,7 @@ const cellInput =
 
 let tempId = 0;
 
-export default function ProductForm({ product, saved }) {
+export default function ProductForm({ product, saved, promotions = [] }) {
   const [state, formAction, pending] = useActionState(saveProduct, saved ? { ok: true, message: 'Producto guardado.' } : null);
   const [type, setType] = useState(product?.type ?? 'cafe');
   const [uploading, setUploading] = useState(false);
@@ -57,7 +57,22 @@ export default function ProductForm({ product, saved }) {
           <select name="type" value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
             <option value="cafe">Café (grano o molido)</option>
             <option value="drip_bag">Drip bags</option>
+            <option value="pack">Pack / regalo</option>
           </select>
+        </label>
+        <label className="block text-sm font-medium text-pochi-dark">
+          Exclusivo de campaña
+          <select name="promotion_id" defaultValue={product?.promotion_id ?? ''} className={inputClass}>
+            <option value="">No: se vende todo el año</option>
+            {promotions.map((p) => (
+              <option key={p.id} value={p.id}>
+                Sí: solo durante {p.name}
+              </option>
+            ))}
+          </select>
+          <span className="block text-xs font-normal text-pochi-gray mt-1">
+            Ideal para packs de temporada: aparece y se puede comprar solo mientras la promoción está vigente.
+          </span>
         </label>
         {type === 'cafe' && (
           <>
@@ -104,8 +119,8 @@ export default function ProductForm({ product, saved }) {
 
       {/* IMAGEN */}
       <section className="bg-white rounded-2xl border border-pochi-border p-6 space-y-3">
-        <h2 className="font-serif font-bold text-lg text-pochi-blue">Imagen</h2>
-        <ImageField defaultValue={product?.image_url} onUploadingChange={setUploading} />
+        <h2 className="font-serif font-bold text-lg text-pochi-blue">Imágenes</h2>
+        <ImageField defaultValue={[product?.image_url, ...(product?.gallery ?? [])]} onUploadingChange={setUploading} />
       </section>
 
       {/* VARIANTES */}
@@ -135,7 +150,7 @@ export default function ProductForm({ product, saved }) {
                     <input
                       value={v.label}
                       onChange={(e) => updateVariant(v._key, 'label', e.target.value)}
-                      placeholder={type === 'cafe' ? '250g' : 'Caja x5'}
+                      placeholder={type === 'cafe' ? '250g' : type === 'pack' ? 'Caja regalo' : 'Caja x5'}
                       className={cellInput}
                       disabled={v._delete}
                     />

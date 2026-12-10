@@ -13,6 +13,11 @@ export default async function EditProductPage({ params, searchParams }) {
   const { id } = await params;
   const { guardado } = await searchParams;
 
+  const { data: promotions } = await supabase
+    .from('promotions')
+    .select('id, name, ends_at')
+    .order('starts_at', { ascending: false });
+
   let product = null;
   if (id !== 'nuevo') {
     if (!UUID_RE.test(id)) notFound();
@@ -37,6 +42,7 @@ export default async function EditProductPage({ params, searchParams }) {
         key={product ? `${product.id}-${product.updated_at}` : 'nuevo'}
         product={product}
         saved={guardado === '1'}
+        promotions={promotions ?? []}
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HoverImage from '@/components/HoverImage';
 import { ArrowRight, ArrowUpRight, PlayCircle } from 'lucide-react';
 
 // Tarjeta de receta (fondo azul). Con newTab abre la receta en una pestaña nueva.
@@ -11,13 +12,7 @@ export default function RecipeCard({ recipe, newTab = false }) {
     >
       <div>
         <div className="relative w-full aspect-4/3 rounded-xl overflow-hidden mb-4 bg-pochi-dark">
-          {recipe.image_url && (
-            <img
-              src={recipe.image_url}
-              alt={recipe.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90"
-            />
-          )}
+          <HoverImage src={recipe.image_url} gallery={recipe.gallery} alt={recipe.name} className="opacity-90" />
           {recipe.video_url && (
             <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-pochi-blue/80 px-2.5 py-1 text-[11px] font-semibold text-white">
               <PlayCircle className="w-3.5 h-3.5 text-pochi-orange" />

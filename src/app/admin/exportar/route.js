@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { getAdminOrNull } from '@/lib/auth';
 import { computeStats, fetchOrders, parseOrderFilters } from '@/lib/orders';
 import { DELIVERY_LABELS, PAID_STATUSES, formatOrderNumber, grindLabel, statusInfo } from '@/lib/format';
+import { PRODUCT_TYPE_LABELS } from '@/lib/promotions';
 
 const CLP_FORMAT = '"$"#,##0;[Red]-"$"#,##0';
 const HEADER_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0A1322' } };
@@ -62,10 +63,15 @@ export async function GET(request) {
     { header: 'Dirección', key: 'direccion', width: 30 },
     { header: 'Comuna', key: 'comuna', width: 16 },
     { header: 'Subtotal', key: 'subtotal', width: 13 },
+    { header: 'Descuento', key: 'descuento', width: 12 },
     { header: 'Envío', key: 'envio', width: 11 },
+    { header: 'Envío gratis (ahorro)', key: 'envio_gratis', width: 18 },
     { header: 'Total', key: 'total', width: 13 },
     { header: 'Costo productos', key: 'costo', width: 15 },
     { header: 'Ganancia', key: 'ganancia', width: 13 },
+    { header: 'Promociones', key: 'promociones', width: 20 },
+    { header: 'Regalo', key: 'regalo', width: 9 },
+    { header: 'Mensaje regalo', key: 'mensaje', width: 30 },
     { header: 'Notas cliente', key: 'notas', width: 30 },
     { header: 'Notas internas', key: 'notas_admin', width: 30 },
   ];
@@ -84,15 +90,20 @@ export async function GET(request) {
       direccion: o.address ?? '',
       comuna: o.comuna ?? '',
       subtotal: o.subtotal,
+      descuento: o.discount_total || null,
       envio: o.shipping_cost,
+      envio_gratis: o.shipping_discount || null,
       total: o.total,
       costo: missingCost ? null : cost,
       ganancia: missingCost ? null : o.subtotal - cost,
+      promociones: (o.promotion_names ?? []).join(', '),
+      regalo: o.is_gift ? 'Sí' : '',
+      mensaje: o.gift_message ?? '',
       notas: o.notes ?? '',
       notas_admin: o.admin_notes ?? '',
     });
   }
-  styleSheet(pedidos, ['subtotal', 'envio', 'total', 'costo', 'ganancia']);
+  styleSheet(pedidos, ['subtotal', 'descuento', 'envio', 'envio_gratis', 'total', 'costo', 'ganancia']);
 
   // ---------- Hoja 2: Detalle por producto ----------
   const detalle = wb.addWorksheet('Detalle');
@@ -105,6 +116,9 @@ export async function GET(request) {
     { header: 'Formato', key: 'formato', width: 12 },
     { header: 'Molienda', key: 'molienda', width: 28 },
     { header: 'Cantidad', key: 'cantidad', width: 10 },
+    { header: 'Precio normal', key: 'precio_lista', width: 14 },
+    { header: '% desc.', key: 'pct', width: 9 },
+    { header: 'Promoción', key: 'promocion', width: 18 },
     { header: 'Precio unitario', key: 'precio', width: 15 },
     { header: 'Costo unitario', key: 'costo_unit', width: 15 },
     { header: 'Total línea', key: 'total', width: 13 },
@@ -119,10 +133,13 @@ export async function GET(request) {
         fecha: chileDate(o.created_at),
         estado: statusInfo(o.status).label,
         producto: i.product_name,
-        tipo: i.product_type === 'cafe' ? 'Café' : 'Drip bag',
+        tipo: PRODUCT_TYPE_LABELS[i.product_type] ?? i.product_type,
         formato: i.variant_label,
         molienda: i.grind ? grindLabel(i.grind) : '',
         cantidad: i.quantity,
+        precio_lista: i.list_price ?? i.unit_price,
+        pct: i.discount_percent ? i.discount_percent / 100 : null,
+        promocion: i.promotion_name ?? '',
         precio: i.unit_price,
         costo_unit: i.unit_cost,
         total: i.line_total,
@@ -131,7 +148,8 @@ export async function GET(request) {
       });
     }
   }
-  styleSheet(detalle, ['precio', 'costo_unit', 'total', 'costo', 'margen']);
+  styleSheet(detalle, ['precio_lista', 'precio', 'costo_unit', 'total', 'costo', 'margen']);
+  detalle.getColumn('pct').numFmt = '0%';
 
   // ---------- Hoja 3: Resumen (solo ventas confirmadas) ----------
   const resumen = wb.addWorksheet('Resumen');
@@ -155,6 +173,8 @@ export async function GET(request) {
     ['Ventas confirmadas (total)', stats.revenue],
     ['Ingresos por productos', stats.productRevenue],
     ['Ingresos por envío', stats.shipping],
+    ['Descuentos por promociones', stats.discounts],
+    ['Envíos gratis por promociones', stats.shippingDiscounts],
     ['Costo de productos', stats.cost],
     ['Ganancia estimada', stats.profit],
     ['Pedidos pagados', stats.paidCount],
@@ -216,6 +236,31 @@ export async function GET(request) {
   for (const [key, p] of [...byProduct.entries()].sort((a, b) => b[1].revenue - a[1].revenue)) {
     const row = resumen.addRow([key, p.units, p.revenue, p.cost, p.revenue - p.cost]);
     [3, 4, 5].forEach((c) => (row.getCell(c).numFmt = CLP_FORMAT));
+  }
+
+  // Por campaña (ítems vendidos con una promoción)
+  const byCampaign = new Map();
+  for (const o of paid) {
+    for (const i of o.order_items) {
+      if (!i.promotion_name) continue;
+      const c = byCampaign.get(i.promotion_name) ?? { orders: new Set(), units: 0, revenue: 0, discount: 0, cost: 0 };
+      c.orders.add(o.id);
+      c.units += i.quantity;
+      c.revenue += i.line_total;
+      c.discount += ((i.list_price ?? i.unit_price) - i.unit_price) * i.quantity;
+      c.cost += (i.unit_cost ?? 0) * i.quantity;
+      byCampaign.set(i.promotion_name, c);
+    }
+  }
+  if (byCampaign.size) {
+    resumen.addRow([]);
+    const campHeader = resumen.addRow(['Promoción', 'Pedidos', 'Unidades', 'Ventas', 'Descuento dado', 'Margen']);
+    campHeader.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    campHeader.fill = HEADER_FILL;
+    for (const [name, c] of byCampaign) {
+      const row = resumen.addRow([name, c.orders.size, c.units, c.revenue, c.discount, c.revenue - c.cost]);
+      [4, 5, 6].forEach((col) => (row.getCell(col).numFmt = CLP_FORMAT));
+    }
   }
 
   // Resumen primero al abrir el archivo

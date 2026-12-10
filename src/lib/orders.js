@@ -63,6 +63,8 @@ export function computeStats(orders) {
   const revenue = paid.reduce((s, o) => s + o.total, 0);
   const productRevenue = paid.reduce((s, o) => s + o.subtotal, 0);
   const shipping = paid.reduce((s, o) => s + o.shipping_cost, 0);
+  const discounts = paid.reduce((s, o) => s + (o.discount_total ?? 0), 0);
+  const shippingDiscounts = paid.reduce((s, o) => s + (o.shipping_discount ?? 0), 0);
 
   let cost = 0;
   let itemsWithoutCost = 0;
@@ -77,6 +79,8 @@ export function computeStats(orders) {
     revenue,
     productRevenue,
     shipping,
+    discounts,
+    shippingDiscounts,
     cost,
     profit: productRevenue - cost,
     itemsWithoutCost,

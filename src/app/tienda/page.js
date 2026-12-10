@@ -23,6 +23,7 @@ async function Catalog({ searchParams }) {
   const products = await getProducts();
   const coffees = products.filter((p) => p.type === 'cafe');
   const drips = products.filter((p) => p.type === 'drip_bag');
+  const packs = products.filter((p) => p.type === 'pack');
 
   return (
     <>
@@ -41,6 +42,17 @@ async function Catalog({ searchParams }) {
           </Link>
         ))}
       </div>
+
+      {packs.length > 0 && !type && (
+        <section className="mb-14">
+          <h2 className="text-2xl font-serif font-bold text-pochi-blue mb-6">Packs y regalos de temporada</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+            {packs.map((p) => (
+              <DripBagCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {type !== 'drip_bag' && (
         <section className="mb-14">

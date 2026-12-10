@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Landmark, Loader2, Store, Truck } from 'lucide-react';
+import { Gift, Landmark, Loader2, Store, Truck } from 'lucide-react';
 import { useCart } from '@/components/cart/CartProvider';
 import { placeOrder } from '@/app/checkout/actions';
 import { formatCLP, grindLabel } from '@/lib/format';
@@ -11,11 +11,12 @@ import { formatCLP, grindLabel } from '@/lib/format';
 const inputClass =
   'mt-1 block w-full rounded-xl border border-pochi-border bg-white px-4 py-2.5 text-sm text-pochi-dark placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-pochi-orange';
 
-export default function CheckoutForm({ shippingCost, pickupAddress }) {
+export default function CheckoutForm({ shippingCost, pickupAddress, prices = {}, freeShippingMin = null, shippingNotice = null }) {
   const router = useRouter();
-  const { items, subtotal, clearCart } = useCart();
+  const { items, clearCart } = useCart();
   const [state, formAction, pending] = useActionState(placeOrder, null);
   const [delivery, setDelivery] = useState('despacho');
+  const [isGift, setIsGift] = useState(Boolean(state?.values?.is_gift));
 
   useEffect(() => {
     if (state?.orderId) {
@@ -24,8 +25,19 @@ export default function CheckoutForm({ shippingCost, pickupAddress }) {
     }
   }, [state, clearCart, router]);
 
-  const shipping = delivery === 'despacho' ? shippingCost : 0;
+  // Precio vigente de cada ítem (con la promoción actual); el definitivo lo calcula la base de datos.
+  const lines = items.map((item) => {
+    const current = prices[item.variantId];
+    const price = current?.price ?? item.price;
+    const listPrice = current?.listPrice ?? item.listPrice ?? price;
+    return { ...item, price, listPrice, promo: current?.promo ?? null, unavailable: !current };
+  });
+  const subtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
+  const savings = lines.reduce((s, l) => s + (l.listPrice - l.price) * l.quantity, 0);
+  const freeShipping = freeShippingMin != null && subtotal >= freeShippingMin;
+  const shipping = delivery === 'despacho' && !freeShipping ? shippingCost : 0;
   const total = subtotal + shipping;
+  const missingForFree = freeShippingMin != null && !freeShipping ? freeShippingMin - subtotal : 0;
   const v = state?.values ?? {};
 
   if (state?.orderId) {
@@ -83,7 +95,12 @@ export default function CheckoutForm({ shippingCost, pickupAddress }) {
           <legend className="text-lg font-serif font-bold text-pochi-blue px-1">Entrega</legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              { value: 'despacho', label: 'Despacho a domicilio', note: formatCLP(shippingCost), icon: Truck },
+              {
+                value: 'despacho',
+                label: 'Despacho a domicilio',
+                note: freeShipping ? 'Gratis por promoción' : formatCLP(shippingCost),
+                icon: Truck,
+              },
               { value: 'retiro', label: 'Retiro en tostaduría', note: 'Gratis', icon: Store },
             ].map((opt) => (
               <label
@@ -126,10 +143,43 @@ export default function CheckoutForm({ shippingCost, pickupAddress }) {
             </p>
           )}
 
+          {shippingNotice && delivery === 'despacho' && (
+            <p className="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">{shippingNotice}</p>
+          )}
+
           <label className="block text-sm font-medium text-pochi-dark">
             Notas (opcional)
             <textarea name="notes" rows={3} maxLength={1000} defaultValue={v.notes} className={inputClass} />
           </label>
+        </fieldset>
+
+        <fieldset className="bg-white rounded-2xl border border-pochi-border p-6 space-y-4">
+          <legend className="text-lg font-serif font-bold text-pochi-blue px-1">¿Es para regalo?</legend>
+          <label className="flex items-center gap-3 text-sm font-medium text-pochi-dark cursor-pointer">
+            <input
+              type="checkbox"
+              name="is_gift"
+              checked={isGift}
+              onChange={(e) => setIsGift(e.target.checked)}
+              className="accent-pochi-orange w-4 h-4"
+            />
+            <Gift className="w-5 h-5 text-pochi-orange" />
+            Sí, es un regalo
+          </label>
+          {isGift && (
+            <label className="block text-sm font-medium text-pochi-dark">
+              Mensaje para la tarjeta (opcional)
+              <textarea
+                name="gift_message"
+                rows={3}
+                maxLength={300}
+                defaultValue={v.gift_message}
+                placeholder="¡Feliz Navidad! Con cariño, …"
+                className={inputClass}
+              />
+              <span className="block text-xs text-pochi-gray mt-1">Lo escribimos a mano en una tarjeta. Máximo 300 caracteres.</span>
+            </label>
+          )}
         </fieldset>
       </div>
 
@@ -137,7 +187,7 @@ export default function CheckoutForm({ shippingCost, pickupAddress }) {
       <aside className="lg:col-span-5 bg-white rounded-2xl border border-pochi-border p-6 space-y-5 lg:sticky lg:top-28">
         <h2 className="text-lg font-serif font-bold text-pochi-blue">Resumen del pedido</h2>
         <ul className="divide-y divide-pochi-border">
-          {items.map((item) => (
+          {lines.map((item) => (
             <li key={item.key} className="py-3 flex justify-between gap-4 text-sm">
               <span>
                 <span className="font-semibold text-pochi-dark">
@@ -147,20 +197,54 @@ export default function CheckoutForm({ shippingCost, pickupAddress }) {
                   {item.variantLabel}
                   {item.grind ? ` · ${grindLabel(item.grind, { short: true })}` : ''}
                 </span>
+                {item.promo && item.listPrice > item.price && (
+                  <span className="block text-xs font-semibold text-emerald-700">Precio {item.promo}</span>
+                )}
+                {item.unavailable && (
+                  <span className="block text-xs font-semibold text-red-700">Ya no está disponible: quítalo del carrito</span>
+                )}
               </span>
-              <span className="font-semibold text-pochi-dark whitespace-nowrap">{formatCLP(item.price * item.quantity)}</span>
+              <span className="text-right whitespace-nowrap">
+                <span className="block font-semibold text-pochi-dark">{formatCLP(item.price * item.quantity)}</span>
+                {item.listPrice > item.price && (
+                  <span className="block text-xs text-pochi-gray line-through">{formatCLP(item.listPrice * item.quantity)}</span>
+                )}
+              </span>
             </li>
           ))}
         </ul>
+
+        {delivery === 'despacho' && missingForFree > 0 && (
+          <p className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3 py-2">
+            Te faltan <strong>{formatCLP(missingForFree)}</strong> para el despacho gratis.
+          </p>
+        )}
 
         <dl className="space-y-2 text-sm border-t border-pochi-border pt-4">
           <div className="flex justify-between">
             <dt className="text-pochi-gray">Subtotal</dt>
             <dd className="text-pochi-dark">{formatCLP(subtotal)}</dd>
           </div>
+          {savings > 0 && (
+            <div className="flex justify-between text-emerald-700 font-medium">
+              <dt>Ahorras con la promoción</dt>
+              <dd>−{formatCLP(savings)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-pochi-gray">Envío</dt>
-            <dd className="text-pochi-dark">{shipping ? formatCLP(shipping) : 'Gratis'}</dd>
+            <dd className="text-pochi-dark">
+              {shipping ? (
+                formatCLP(shipping)
+              ) : delivery === 'despacho' && shippingCost > 0 ? (
+                <>
+                  <span className="line-through text-pochi-gray mr-1">{formatCLP(shippingCost)}</span>
+                  <span className="text-emerald-700 font-semibold">Gratis</span>
+                </>
+              ) : (
+                'Gratis'
+              )}
+            </dd>
           </div>
           <div className="flex justify-between text-base font-bold pt-2">
             <dt className="text-pochi-dark">Total</dt>

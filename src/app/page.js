@@ -5,20 +5,23 @@ import Header from '@/components/Header';
 import OurStory from '@/components/OurStory';
 import ProductCatalog from '@/components/ProductCatalog';
 import HowToBuy from '@/components/HowToBuy';
-import { getProducts, getRecipes, getSettings } from '@/lib/catalog';
+import PromoBanner from '@/components/promotions/PromoBanner';
+import { getCurrentPromotions, getProducts, getRecipes, getSettings } from '@/lib/catalog';
 import { ArrowRight, Coffee, Flame, Globe2, CupSoda } from 'lucide-react';
 
 export default async function Home() {
-  const [coffees, dripBags, settings, recipes] = await Promise.all([
+  const [coffees, dripBags, settings, recipes, promotions] = await Promise.all([
     getProducts('cafe'),
     getProducts('drip_bag'),
     getSettings(),
     getRecipes(),
+    getCurrentPromotions(),
   ]);
 
   return (
     <main className="min-h-screen bg-pochi-cream font-sans">
       <Header />
+      <PromoBanner promotion={promotions[0]} />
 
       {/* HERO SECTION */}
       <section className="relative bg-pochi-blue text-white overflow-hidden">

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, Clock, Coffee, CupSoda, Droplets, Scale, Thermometer } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import ImageGallery from '@/components/ImageGallery';
 import RecipeVideo from '@/components/recipes/RecipeVideo';
 import { getRecipeBySlug, getRecipeSlugs } from '@/lib/catalog';
 
@@ -54,9 +55,14 @@ async function RecipeDetails({ params }) {
               {recipe.intro && <p className="text-sm text-gray-300 leading-relaxed">{recipe.intro}</p>}
             </div>
             {recipe.image_url && (
-              <div className="rounded-2xl overflow-hidden border border-white/10 aspect-4/3 bg-pochi-dark">
-                <img src={recipe.image_url} alt={recipe.name} className="w-full h-full object-cover" />
-              </div>
+              <ImageGallery
+                images={[recipe.image_url, ...(recipe.gallery ?? [])]}
+                alt={recipe.name}
+                aspect="aspect-4/3"
+                dark
+                autoPlay={5000}
+                thumbnails={false}
+              />
             )}
           </div>
 

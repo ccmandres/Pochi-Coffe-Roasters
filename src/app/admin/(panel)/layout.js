@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { BarChart3, BookOpen, Coffee, ExternalLink, LogOut, Settings } from 'lucide-react';
+import { BarChart3, BookOpen, Coffee, Gift, ExternalLink, LogOut, Settings } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { signOut } from '@/app/admin/actions';
 
@@ -12,6 +12,7 @@ export const metadata = {
 const NAV = [
   { href: '/admin', label: 'Ventas', icon: BarChart3 },
   { href: '/admin/productos', label: 'Productos', icon: Coffee },
+  { href: '/admin/promociones', label: 'Promociones', icon: Gift },
   { href: '/admin/recetas', label: 'Recetas', icon: BookOpen },
   { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ];
